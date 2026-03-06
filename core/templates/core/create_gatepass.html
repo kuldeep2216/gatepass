@@ -1,0 +1,99 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div class="card shadow-sm col-lg-8 mx-auto border-0">
+    <div class="card-header bg-white py-3 fw-bold border-0 h5 text-primary">
+        <i class="fas fa-file-signature me-2"></i>New Gatepass Request
+    </div>
+    <div class="card-body">
+        <!-- CRITICAL: Added enctype for file uploads -->
+        <form method="post" id="passForm" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label fw-bold text-muted small text-uppercase">Pass Type</label>
+                    <select class="form-select shadow-sm" name="pass_type" id="typeSelect" onchange="toggleFields()">
+                        <option value="VISITOR">Visitor</option>
+                        <option value="EMPLOYEE">Employee</option>
+                        <option value="MATERIAL">Material</option>
+                        <option value="VEHICLE">Vehicle</option>
+                    </select>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label fw-bold text-muted small text-uppercase">Full Name / Person In-charge</label>
+                    <input type="text" class="form-control shadow-sm" name="person_name" required>
+                </div>
+            </div>
+
+            <!-- NEW: ID VERIFICATION SECTION -->
+            <div class="row mt-2 mb-4 p-3 bg-light rounded-3 border">
+                <h6 class="fw-bold mb-3 text-primary small text-uppercase"><i class="fas fa-id-card me-2"></i>Identity Verification</h6>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label small fw-bold">Select ID Proof Type</label>
+                    <select name="id_type" class="form-select shadow-sm" required>
+                        <option value="">-- Choose ID Type --</option>
+                        <option value="AADHAR">Aadhar Card</option>
+                        <option value="PAN">PAN Card</option>
+                        <option value="LICENSE">Driving License</option>
+                        <option value="PASSPORT">Passport</option>
+                    </select>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label small fw-bold">Upload ID (Image or PDF)</label>
+                    <input type="file" name="id_document" class="form-control shadow-sm" accept="image/*,.pdf" required>
+                </div>
+            </div>
+
+            <!-- Dynamic Field: Vehicle -->
+            <div class="mb-3 d-none" id="vehicleField">
+                <label class="form-label fw-bold text-muted small text-uppercase">Vehicle Registration Number</label>
+                <input type="text" class="form-control shadow-sm" name="vehicle_no" placeholder="ABC-1234">
+            </div>
+
+            <!-- Dynamic Field: Material -->
+            <div class="mb-3 d-none" id="materialField">
+                <label class="form-label fw-bold text-muted small text-uppercase">Material Details</label>
+                <textarea class="form-control shadow-sm" name="material_details"></textarea>
+                <div class="form-check mt-2">
+                    <input class="form-check-input" type="checkbox" name="is_returnable" id="returnable">
+                    <label class="form-check-label" for="returnable">Is this material returnable?</label>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-bold text-muted small text-uppercase">Preferred Entry Gate</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-white"><i class="fas fa-map-marker-alt text-primary"></i></span>
+                    <select class="form-select shadow-sm" name="gate_id" required>
+                        <option value="">-- Choose Gate --</option>
+                        {% for gate in gates %}
+                            <option value="{{ gate.id }}">{{ gate.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-bold text-muted small text-uppercase">Purpose of Visit</label>
+                <textarea class="form-control shadow-sm" name="purpose" rows="2" required></textarea>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-4"><label class="form-label fw-bold text-muted small text-uppercase">Valid From</label><input type="datetime-local" class="form-control shadow-sm" name="valid_from" required></div>
+                <div class="col-md-6 mb-4"><label class="form-label fw-bold text-muted small text-uppercase">Valid To</label><input type="datetime-local" class="form-control shadow-sm" name="valid_to" required></div>
+            </div>
+
+            <button class="btn btn-primary px-5 py-2 shadow-sm w-100 fw-bold">
+                <i class="fas fa-paper-plane me-2"></i>Submit for Approval
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+function toggleFields() {
+    const type = document.getElementById('typeSelect').value;
+    document.getElementById('vehicleField').classList.toggle('d-none', type !== 'VEHICLE');
+    document.getElementById('materialField').classList.toggle('d-none', type !== 'MATERIAL');
+}
+</script>
+{% endblock %}

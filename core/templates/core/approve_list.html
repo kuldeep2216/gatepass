@@ -1,0 +1,84 @@
+{% extends "core/base.html" %}
+{% block content %}
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="fw-bold text-primary mb-0">
+                <i class="fas fa-clipboard-check me-2"></i>Pending Approvals
+            </h4>
+            <span class="badge bg-warning-subtle text-warning border border-warning px-3 py-2">
+                {{ gatepasses.count }} Waiting for Review
+            </span>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr class="small text-uppercase fw-bold text-muted">
+                        <th class="ps-4">Request Details</th>
+                        <th>Type</th>
+                        <th>Validity Requested</th>
+                        <th class="text-center">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for g in gatepasses %}
+                    <tr>
+                        <td class="ps-4">
+                            <div class="fw-bold text-dark">{{ g.pass_number }}</div>
+                            <small class="text-muted"><i class="fas fa-user me-1"></i>{{ g.person_name|default:"No Name" }}</small>
+                        </td>
+                        <td>
+                            <span class="small fw-bold">
+                                <i class="fas {% if g.pass_type == 'VISITOR' %}fa-user-tag text-warning{% elif g.pass_type == 'MATERIAL' %}fa-boxes text-info{% elif g.pass_type == 'VEHICLE' %}fa-car text-danger{% else %}fa-id-badge text-primary{% endif %} me-1"></i> 
+                                {{ g.pass_type }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="small fw-bold text-dark">{{ g.valid_from|date:"d M, H:i" }}</div>
+                            <div class="small text-muted">to {{ g.valid_to|date:"d M, H:i" }}</div>
+                        </td>
+                        <td class="pe-4">
+                            <div class="d-flex justify-content-center gap-2">
+                                <!-- Manager can view details first -->
+                                <a href="{% url 'pass_detail' g.id %}" class="btn btn-sm btn-outline-secondary" title="Review Details">
+                                    <i class="fas fa-eye me-1"></i> Review
+                                </a>
+                                
+                                <!-- Quick Approve Button -->
+                                <a class="btn btn-sm btn-success px-3 shadow-sm" href="/approve/{{ g.id }}/">
+                                    <i class="fas fa-check me-1"></i> Approve
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" class="text-center py-5">
+                            <div class="py-4">
+                                <i class="fas fa-check-circle fa-4x text-success-subtle mb-3"></i>
+                                <h5 class="text-muted">All Caught Up!</h5>
+                                <p class="text-muted small">There are no pending gatepass requests requiring your approval.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="mt-4 p-3 bg-light rounded border border-dashed text-center">
+    <small class="text-muted">
+        <i class="fas fa-info-circle me-1"></i> 
+        As an <strong>Approver</strong>, please verify the visitor identity and purpose before granting access.
+    </small>
+</div>
+
+{% endblock %}

@@ -1,0 +1,173 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div class="row pb-5">
+    <div class="col-md-9 mx-auto">
+        
+        <!-- 1. MAIN CARD (Printable Area) -->
+        <div class="card shadow border-0 mb-4 printable-area">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-bottom">
+                <h5 class="mb-0 fw-bold text-primary"><i class="fas fa-id-card me-2"></i>Pass: {{ g.pass_number }}</h5>
+                <span class="status-badge px-3 py-1 rounded-pill fw-bold 
+                    {% if g.status == 'APPROVED' %}bg-success-subtle text-success border border-success
+                    {% elif g.status == 'PENDING' %}bg-warning-subtle text-warning border border-warning
+                    {% elif g.status == 'ACTIVE' %}bg-primary-subtle text-primary border border-primary
+                    {% elif g.status == 'EXPIRED' %}bg-danger-subtle text-danger border border-danger
+                    {% else %}bg-secondary-subtle text-secondary border border-secondary{% endif %}" 
+                    style="font-size: 0.85rem;">
+                    {{ g.status }}
+                </span>
+            </div>
+            <div class="card-body p-4">
+                <div class="row mb-4">
+                    <div class="col-6">
+                        <small class="text-muted d-block text-uppercase small fw-bold">Requested By</small>
+                        <strong class="h6"><i class="fas fa-user-edit me-1 text-muted"></i> {{ g.requester.username }}</strong>
+                    </div>
+                    <div class="col-6 text-end">
+                        <small class="text-muted d-block text-uppercase small fw-bold">Pass Classification</small>
+                        <strong class="h6"><i class="fas fa-tag me-1 text-muted"></i> {{ g.pass_type }}</strong>
+                    </div>
+                </div>
+
+                <div class="p-4 bg-light rounded-3 mb-4 border">
+                    <div class="row align-items-center">
+                        <div class="col-md-8 border-end">
+                            <h6 class="fw-bold mb-3 text-dark border-bottom pb-2"><i class="fas fa-info-circle me-2"></i>Core Information</h6>
+                            <div class="row g-4">
+                                <div class="col-md-6">
+                                    <label class="small text-muted fw-bold">Full Name</label>
+                                    <p class="mb-0 h6 fw-bold text-dark">{{ g.person_name|default:"Not Specified" }}</p>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="small text-muted fw-bold">Authorized Gate</label>
+                                    <p class="mb-0 h6 fw-bold text-primary"><i class="fas fa-map-marker-alt me-1"></i> {{ g.entry_gate.name|default:"Any Gate" }}</p>
+                                </div>
+                                {% if g.pass_type == "VEHICLE" %}
+                                <div class="col-md-6">
+                                    <label class="small text-muted fw-bold">Vehicle Registration</label>
+                                    <p class="mb-0 h6 fw-bold text-danger"><i class="fas fa-car me-1"></i> {{ g.vehicle_no }}</p>
+                                </div>
+                                {% endif %}
+                                {% if g.pass_type == "MATERIAL" %}
+                                <div class="col-md-12">
+                                    <label class="small text-muted fw-bold">Material Specification</label>
+                                    <p class="mb-1 h6 fw-bold text-dark">{{ g.material_details }}</p>
+                                    <span class="badge {% if g.is_returnable %}bg-warning text-dark{% else %}bg-secondary{% endif %}">Returnable: {{ g.is_returnable }}</span>
+                                </div>
+                                {% endif %}
+                                <div class="col-12 mt-3">
+                                    <label class="small text-muted fw-bold">Purpose of Visit</label>
+                                    <p class="mb-0 text-dark small">{{ g.purpose }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-center">
+                            {% if g.qr_code %}
+                                <img src="{{ g.qr_code.url }}" class="img-fluid border rounded shadow-sm p-1" style="max-height: 150px;">
+                                <div class="mt-2 small text-muted fw-bold">SCAN FOR GATE ENTRY</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-0 text-center border rounded-3 overflow-hidden">
+                    <div class="col-6 bg-white py-3 border-end">
+                        <small class="text-muted d-block fw-bold small">VALID FROM</small>
+                        <strong class="text-dark">{{ g.valid_from|date:"d M Y, H:i" }}</strong>
+                    </div>
+                    <div class="col-6 bg-white py-3">
+                        <small class="text-muted d-block fw-bold small">VALID UNTIL</small>
+                        <strong class="text-danger">{{ g.valid_to|date:"d M Y, H:i" }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. NEW: ID PROOF VERIFICATION CARD (Hidden in print) -->
+        <div class="card shadow border-0 mb-4 no-print">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold"><i class="fas fa-search me-2 text-muted"></i>ID Proof Verification</h6>
+                <span class="badge bg-dark">{{ g.get_id_type_display|default:g.id_type }}</span>
+            </div>
+            <div class="card-body text-center p-4">
+                {% if g.id_document %}
+                    {% if '.pdf' in g.id_document.url %}
+                        <div class="py-4">
+                            <i class="fas fa-file-pdf fa-4x text-danger mb-3"></i>
+                            <h6 class="fw-bold">Document: PDF File</h6>
+                            <a href="{{ g.id_document.url }}" target="_blank" class="btn btn-outline-danger btn-sm mt-2">
+                                <i class="fas fa-external-link-alt me-1"></i> Open & Verify PDF
+                            </a>
+                        </div>
+                    {% else %}
+                        <a href="{{ g.id_document.url }}" target="_blank">
+                            <img src="{{ g.id_document.url }}" class="img-fluid rounded shadow-sm border" style="max-height: 400px;" alt="ID Proof">
+                        </a>
+                        <p class="small text-muted mt-2">Click image to enlarge for verification</p>
+                    {% endif %}
+                {% else %}
+                    <div class="py-4 text-muted">
+                        <i class="fas fa-exclamation-triangle mb-2"></i> No ID proof was uploaded.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 3. MOVEMENT LOGS (Hidden in print) -->
+        <div class="card shadow border-0 mb-4 no-print">
+            <div class="card-header bg-white py-3 border-bottom">
+                <h6 class="mb-0 fw-bold"><i class="fas fa-history me-2 text-muted"></i>Movement Logs (Audit Trail)</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 align-middle text-center small">
+                        <thead class="table-light">
+                            <tr><th>Action</th><th>Timestamp</th><th>Officer</th><th>Gate</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for event in g.gateevent_set.all %}
+                                <tr>
+                                    <td><span class="badge bg-success-subtle text-success">ENTRY</span></td>
+                                    <td>{{ event.check_in|date:"d M, H:i" }}</td>
+                                    <td>{{ event.scanned_by.username }}</td>
+                                    <td>{{ event.gate.name }}</td>
+                                </tr>
+                                {% if event.check_out %}
+                                <tr>
+                                    <td><span class="badge bg-danger-subtle text-danger">EXIT</span></td>
+                                    <td>{{ event.check_out|date:"d M, H:i" }}</td>
+                                    <td>{{ event.scanned_by.username }}</td>
+                                    <td>{{ event.gate.name }}</td>
+                                </tr>
+                                {% endif %}
+                            {% empty %}
+                                <tr><td colspan="4" class="py-4">No movement logs recorded.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. FOOTER ACTIONS -->
+        <div class="d-flex justify-content-between align-items-center no-print">
+            <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-2"></i>Back</a>
+            <div class="d-flex gap-2">
+                {% if user.role == 'APPROVER' or user.role == 'ADMIN' %}
+                    {% if g.status == 'PENDING' %}
+                        <a href="/approve/{{ g.id }}/" class="btn btn-success px-4 fw-bold shadow-sm">
+                            <i class="fas fa-check me-2"></i>Approve Request
+                        </a>
+                    {% endif %}
+                {% endif %}
+                
+                {% if g.status != 'PENDING' %}
+                    <button class="btn btn-primary px-4 shadow-sm fw-bold" onclick="window.print()">
+                        <i class="fas fa-print me-2"></i>Print Pass
+                    </button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

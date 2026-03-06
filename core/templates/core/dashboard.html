@@ -1,0 +1,143 @@
+{% extends "core/base.html" %}
+{% block content %}
+
+<!-- Feature 6: Real-time Admin Statistics Cards -->
+<div class="row g-4 mb-4 no-print">
+    <div class="col-md-3">
+        <div class="card p-3 shadow-sm border-start border-primary border-4 bg-white h-100">
+            <small class="text-muted text-uppercase fw-bold">Total Records</small>
+            <h3 class="fw-bold mb-0 text-primary">{{ gatepasses.count }}</h3>
+        </div>
+    </div>
+    
+    <!-- Admin/Security only stats -->
+    {% if user.role == 'ADMIN' or user.role == 'SECURITY' %}
+    <div class="col-md-3">
+        <div class="card p-3 shadow-sm border-start border-danger border-4 bg-white h-100">
+            <small class="text-muted text-uppercase fw-bold">Currently Inside</small>
+            <h3 class="fw-bold mb-0 text-danger">{{ stats.total_inside|default:"0" }}</h3>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if user.role == 'ADMIN' or user.role == 'APPROVER' %}
+    <div class="col-md-3">
+        <div class="card p-3 shadow-sm border-start border-warning border-4 bg-white h-100">
+            <small class="text-muted text-uppercase fw-bold">Pending Approval</small>
+            <h3 class="fw-bold mb-0 text-warning">{{ stats.pending_approvals|default:"0" }}</h3>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<div class="card shadow-sm border-0 no-print">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0"><i class="fas fa-list me-2 text-primary"></i>Pass History</h5>
+            
+            <div class="d-flex align-items-center gap-2">
+                <!-- FEATURE 2: CSV DOWNLOAD BUTTON (Only for Admin) -->
+                {% if user.role == 'ADMIN' %}
+                <a href="{% url 'export_movement' %}" class="btn btn-dark btn-sm shadow-sm">
+                    <i class="fas fa-file-csv me-2"></i>Download Movement Report
+                </a>
+                {% endif %}
+                
+                <span class="badge bg-light text-dark border">Role: {{ user.role }}</span>
+            </div>
+        </div>
+        
+        <div class="table-responsive">
+            <table class="table align-middle table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>Pass Details</th>
+                        <th>Type</th>
+                        <th>Validity Window</th>
+                        <th>Status</th>
+                        <th class="text-center">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for g in gatepasses %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'pass_detail' g.id %}" class="fw-bold text-decoration-none text-primary">{{ g.pass_number }}</a>
+                            <br><small class="text-muted"><i class="fas fa-user small me-1"></i>{{ g.person_name|default:"Official Guest" }}</small>
+                        </td>
+                        <td>
+                            <i class="fas {% if g.pass_type == 'VISITOR' %}fa-user-tag text-warning{% elif g.pass_type == 'MATERIAL' %}fa-boxes text-info{% elif g.pass_type == 'VEHICLE' %}fa-car text-danger{% else %}fa-id-badge text-primary{% endif %} me-1"></i>
+                            {{ g.pass_type }}
+                        </td>
+                        <td>
+                            <div class="small fw-bold text-dark">{{ g.valid_from|date:"d M, H:i" }}</div>
+                            <div class="small text-danger">to {{ g.valid_to|date:"d M, H:i" }}</div>
+                        </td>
+                        <td>
+                            <span class="status-badge px-2 py-1 rounded-pill fw-bold 
+                                {% if g.status == 'APPROVED' %}bg-success-subtle text-success border border-success
+                                {% elif g.status == 'PENDING' %}bg-warning-subtle text-warning border border-warning
+                                {% elif g.status == 'ACTIVE' %}bg-primary-subtle text-primary border border-primary
+                                {% elif g.status == 'EXPIRED' %}bg-danger-subtle text-danger border border-danger
+                                {% else %}bg-secondary-subtle text-secondary border border-secondary{% endif %}" 
+                                style="font-size: 0.75rem;">
+                                {{ g.status }}
+                            </span>
+                        </td>
+                        <td class="text-center">
+                            <div class="d-flex justify-content-center gap-2">
+                                <a href="{% url 'pass_detail' g.id %}" class="btn btn-sm btn-light border" title="View Details"><i class="fas fa-eye"></i></a>
+
+                                {% if g.status != 'PENDING' %}
+                                <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#passModal{{ g.id }}">
+                                    <i class="fas fa-qrcode"></i> Pass
+                                </button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- MODAL FOR VIEWING -->
+                    <div class="modal fade" id="passModal{{ g.id }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-sm modal-dialog-centered">
+                            <div class="modal-content border-0 shadow-lg">
+                                <div class="modal-header border-0 pb-0">
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body text-center p-4">
+                                    <div class="p-3 border rounded-4 bg-white">
+                                        <h5 class="fw-bold text-primary mb-1">GatePass Pro</h5>
+                                        <hr class="my-2">
+                                        
+                                        {% if g.qr_code %}
+                                            <img src="{{ g.qr_code.url }}" class="img-fluid rounded border p-2 mb-3" style="width: 200px; height: 200px;">
+                                        {% endif %}
+                                        
+                                        <h4 class="fw-bold text-dark mb-0">{{ g.pass_number }}</h4>
+                                        <p class="fw-bold text-muted mb-2">{{ g.person_name }}</p>
+
+                                        <div class="text-start bg-light p-2 rounded border" style="font-size: 0.75rem;">
+                                            <div class="d-flex justify-content-between mb-1">
+                                                <span>Type:</span> <strong>{{ g.pass_type }}</strong>
+                                            </div>
+                                            <div class="d-flex justify-content-between">
+                                                <span>Expires:</span> <strong>{{ g.valid_to|date:"d M, H:i" }}</strong>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="modal-footer border-0 justify-content-center pt-0">
+                                    <p class="text-muted small">Open details to print this pass.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% empty %}
+                    <tr><td colspan="5" class="text-center py-5 text-muted">No records found.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,147 @@
+{% extends "core/base.html" %}
+{% block content %}
+
+<div class="row justify-content-center mt-4">
+    <div class="col-md-7">
+        <div class="card shadow-lg border-0">
+            <!-- Header -->
+            <div class="card-header bg-primary text-white text-center py-3">
+                <h4 class="mb-0 fw-bold"><i class="fas fa-shield-alt me-2"></i>Security Terminal</h4>
+            </div>
+
+            <div class="card-body p-4">
+                <!-- 1. Form Start (Wraps everything) -->
+                <form method="post" id="scan_form" autocomplete="off">
+                    {% csrf_token %}
+
+                    <!-- Gate Selection (Feature 1) -->
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-muted text-uppercase">1. Select Gate Location</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white border-primary text-primary"><i class="fas fa-door-open"></i></span>
+                            <select name="gate_id" class="form-select border-primary fw-bold" required id="gate_selector">
+                                <option value="">-- Choose Entry Point --</option>
+                                {% for gate in gates %}
+                                    <option value="{{ gate.id }}">{{ gate.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- QR SCANNER WINDOW -->
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-muted text-uppercase">2. Scan QR Code</label>
+                        <div id="reader" class="rounded-3 overflow-hidden border bg-light shadow-sm" style="min-height: 300px;"></div>
+                    </div>
+
+                    <div class="separator mb-4 d-flex align-items-center">
+                        <hr class="flex-grow-1">
+                        <span class="px-3 text-muted small fw-bold">OR MANUAL ENTRY</span>
+                        <hr class="flex-grow-1">
+                    </div>
+
+                    <!-- Manual Input -->
+                    <div class="mb-4">
+                        <div class="input-group input-group-lg">
+                            <span class="input-group-text bg-light border-end-0"><i class="fas fa-key text-muted"></i></span>
+                            <input type="text" class="form-control fw-bold text-center border-start-0" 
+                                   id="pass_number" name="pass_number" 
+                                   placeholder="GP-XXXXXXX" required>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="d-grid gap-2">
+                        <button type="submit" name="action" value="verify" class="btn btn-primary btn-lg shadow-sm">
+                            <i class="fas fa-check-circle me-2"></i>Verify & Process
+                        </button>
+                        
+                        <!-- Deny Entry Feature (Feature 3) -->
+                        <button type="button" class="btn btn-outline-danger btn-sm mt-2" data-bs-toggle="collapse" data-bs-target="#denySection">
+                            <i class="fas fa-ban me-1"></i> Issue Denial / Reject Entry
+                        </button>
+                    </div>
+
+                    <!-- Hidden Deny Reason Section -->
+                    <div class="collapse mt-3" id="denySection">
+                        <div class="p-3 bg-danger-subtle rounded border border-danger">
+                            <label class="form-label small fw-bold text-danger">REASON FOR REJECTION</label>
+                            <textarea name="reason" class="form-control mb-2" rows="2" placeholder="e.g. suspicious activity, items not allowed..."></textarea>
+                            <button type="submit" name="action" value="deny" class="btn btn-danger w-100 fw-bold">Confirm Denial</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Footer -->
+            <div class="card-footer bg-light text-center py-2 border-0">
+                <small class="text-muted">Terminal Active for: <strong>{{ user.username }}</strong></small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- QR SCANNER LIBRARY -->
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<script>
+    function onScanSuccess(decodedText, decodedResult) {
+        // Check if gate is selected before submitting
+        const gateSelect = document.getElementById('gate_selector');
+        if (gateSelect.value === "") {
+            alert("Please select a gate location first!");
+            return;
+        }
+
+        // 1. Fill the input field with the scanned text
+        document.getElementById('pass_number').value = decodedText;
+        
+        // 2. Automatically submit the form with 'verify' action
+        const form = document.getElementById('scan_form');
+        
+        // Create a hidden input to simulate the 'verify' button click
+        const hiddenAction = document.createElement("input");
+        hiddenAction.setAttribute("type", "hidden");
+        hiddenAction.setAttribute("name", "action");
+        hiddenAction.setAttribute("value", "verify");
+        form.appendChild(hiddenAction);
+
+        form.submit();
+
+        // Stop the scanner
+        html5QrcodeScanner.clear();
+    }
+
+    function onScanFailure(error) {
+        // Silent failure for continuous scanning
+    }
+
+    let html5QrcodeScanner = new Html5QrcodeScanner(
+        "reader", 
+        { 
+            fps: 10, 
+            qrbox: {width: 250, height: 250},
+            rememberLastUsedCamera: true,
+            supportedScanTypes: [Html5QrcodeScanType.SCAN_TYPE_CAMERA, Html5QrcodeScanType.SCAN_TYPE_FILE]
+        }, 
+        /* verbose= */ false);
+
+    html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+</script>
+
+<style>
+    #reader button {
+        background-color: #1a237e !important;
+        color: white !important;
+        border: none !important;
+        padding: 8px 16px !important;
+        border-radius: 5px !important;
+        margin: 10px !important;
+        font-weight: bold !important;
+        font-size: 0.9rem;
+    }
+    #reader img { display: none !important; }
+    .bg-danger-subtle { background-color: #f8d7da; }
+</style>
+
+{% endblock %}

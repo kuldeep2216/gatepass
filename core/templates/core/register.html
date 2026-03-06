@@ -1,0 +1,24 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div class="card shadow-sm col-md-5 mx-auto border-0 mt-5">
+    <div class="card-body">
+        <h4 class="text-center mb-4 text-primary fw-bold">Create Account</h4>
+        <form method="post">
+            {% csrf_token %}
+            {% for field in form %}
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}<div class="text-danger small">{{ field.errors }}</div>{% endif %}
+                </div>
+            {% endfor %}
+            <button class="btn btn-primary w-100 py-2">Sign Up</button>
+        </form>
+        <p class="text-center mt-3 small">Already have an account? <a href="{% url 'login' %}">Login</a></p>
+    </div>
+</div>
+<!-- Quick fix for styling Django forms -->
+<script>
+    document.querySelectorAll('input, select').forEach(el => el.classList.add('form-control'));
+</script>
+{% endblock %}
